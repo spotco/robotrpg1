@@ -18,22 +18,21 @@ export interface BattlefieldScene {
   dustParticles: THREE.Points;
 }
 
-function makeSunsetSkyTexture(): THREE.CanvasTexture {
+function makeDaytimeTokyoSkyTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 64;
   c.height = 128;
   const ctx = c.getContext('2d')!;
   const grad = ctx.createLinearGradient(0, 0, 0, 128);
-  grad.addColorStop(0.0, '#0c1330');
-  grad.addColorStop(0.32, '#1f214f');
-  grad.addColorStop(0.55, '#6b2c59');
-  grad.addColorStop(0.76, '#e05b42');
-  grad.addColorStop(0.9, '#ffac47');
-  grad.addColorStop(1.0, '#ffd982');
+  grad.addColorStop(0.0, '#1e6fe0');
+  grad.addColorStop(0.35, '#4da3ff');
+  grad.addColorStop(0.68, '#9ed6ff');
+  grad.addColorStop(1.0, '#e3f4ff');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 64, 128);
-  ctx.fillStyle = 'rgba(255, 224, 150, 0.08)';
-  for (let y = 72; y < 128; y += 4) ctx.fillRect(0, y, 64, 2);
+  // Crisp anime cumulus cloud bands near horizon
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+  for (let y = 78; y < 118; y += 6) ctx.fillRect(0, y, 64, 3);
   const tex = new THREE.CanvasTexture(c);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
@@ -47,28 +46,28 @@ export function buildBattlefield(
   obstacles: CoverObstacle[],
   coverSpots: CoverSpot[]
 ): BattlefieldScene {
-  scene.background = new THREE.Color(0x1b1936);
-  scene.fog = new THREE.FogExp2(0x2d2040, 0.011);
+  scene.background = new THREE.Color(0x88c9ff);
+  scene.fog = new THREE.FogExp2(0xb8e0ff, 0.0085);
 
   const skyDome = new THREE.Mesh(
     new THREE.SphereGeometry(115, 16, 12),
-    new THREE.MeshBasicMaterial({ map: makeSunsetSkyTexture(), side: THREE.BackSide, fog: false })
+    new THREE.MeshBasicMaterial({ map: makeDaytimeTokyoSkyTexture(), side: THREE.BackSide, fog: false })
   );
   scene.add(skyDome);
 
   const sunDisc = new THREE.Mesh(
-    new THREE.CircleGeometry(14, 16),
-    new THREE.MeshBasicMaterial({ color: 0xffc766, fog: false })
+    new THREE.CircleGeometry(12, 16),
+    new THREE.MeshBasicMaterial({ color: 0xfff8dc, fog: false })
   );
-  sunDisc.position.set(-44, 21, -72);
+  sunDisc.position.set(-36, 48, -62);
   sunDisc.lookAt(0, 0, 0);
   scene.add(sunDisc);
 
-  const hemi = new THREE.HemisphereLight(0xa8bdff, 0x54384c, 1.35);
+  const hemi = new THREE.HemisphereLight(0xdaf0ff, 0x6b7a8f, 1.55);
   scene.add(hemi);
 
-  const sunLight = new THREE.DirectionalLight(0xffb86c, 2.55);
-  sunLight.position.set(-28, 28, -22);
+  const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.75);
+  sunLight.position.set(-24, 34, -18);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.left = -26;
@@ -119,13 +118,49 @@ export function buildBattlefield(
     scene.add(curb);
   }
 
-  // Painted highway shoulder lines
-  const edgeLineMat = new THREE.MeshBasicMaterial({ color: 0x9cb3d9, transparent: true, opacity: 0.34 });
+  // Painted Tokyo avenue markings: shoulder lines + zebra crosswalks
+  const edgeLineMat = new THREE.MeshBasicMaterial({ color: 0xf4f7fc, transparent: true, opacity: 0.55 });
   for (const x of [-12.5, 12.5]) {
-    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.18, ARENA_HALF_D * 2), edgeLineMat);
+    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.22, ARENA_HALF_D * 2), edgeLineMat);
     stripe.rotation.x = -Math.PI / 2;
     stripe.position.set(x, 0.02, 0);
     scene.add(stripe);
+  }
+  // Center dashed lane line
+  for (let z = -10; z <= 10; z += 3.2) {
+    const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 1.6), edgeLineMat);
+    dash.rotation.x = -Math.PI / 2;
+    dash.position.set(0, 0.02, z);
+    scene.add(dash);
+  }
+  // Zebra crosswalks (north & south)
+  const crosswalkMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.68 });
+  for (const cz of [-9.5, 9.5]) {
+    for (let cx = -10.5; cx <= 10.5; cx += 1.5) {
+      const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 2.1), crosswalkMat);
+      bar.rotation.x = -Math.PI / 2;
+      bar.position.set(cx, 0.022, cz);
+      scene.add(bar);
+    }
+  }
+  // Sidewalk utility poles, traffic lights, and vending machines along the perimeter curbs
+  const utilityPoleMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7, flatShading: true });
+  const vendRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5, flatShading: true });
+  const vendBlueMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.5, flatShading: true });
+  for (const side of [-1, 1]) {
+    for (const pz of [-9.5, 0, 9.5]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.6, 6), utilityPoleMat);
+      pole.position.set(side * (ARENA_HALF_W + 1.35), 2.3, pz);
+      pole.castShadow = true;
+      scene.add(pole);
+      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.1), utilityPoleMat);
+      crossbar.position.set(side * (ARENA_HALF_W + 1.35), 4.2, pz);
+      scene.add(crossbar);
+    }
+    const vend = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.35, 0.9), side < 0 ? vendRedMat : vendBlueMat);
+    vend.position.set(side * (ARENA_HALF_W + 1.35), 1.18, 4.2);
+    vend.castShadow = true;
+    scene.add(vend);
   }
 
   // Asymmetric Cover Landmarks (tracked in obstacleMeshes so destructible barricades visibly shatter!)

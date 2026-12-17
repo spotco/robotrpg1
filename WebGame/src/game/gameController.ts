@@ -719,6 +719,27 @@ export class GameController {
     this.radioBoxEl.style.borderLeftColor = msg.accentHex;
     this.radioBoxEl.classList.remove('hidden');
     this.radioTimer = msg.duration;
+    if (msg.portraitUrl && (msg.pilotName === 'YUUTO' || msg.pilotName === 'KURUMI' || msg.pilotName === 'MANA')) {
+      this.triggerCutIn(msg.pilotName, msg.callsign, msg.portraitUrl);
+    }
+  }
+
+  private triggerCutIn(pilotName: string, callsign: string, portraitUrl: string): void {
+    const cutinEl = document.getElementById('pilot-cutin');
+    const imgEl = document.getElementById('cutin-img') as HTMLImageElement | null;
+    const pilotEl = document.getElementById('cutin-pilot');
+    const skillEl = document.getElementById('cutin-skill');
+    if (!cutinEl || !imgEl || !pilotEl || !skillEl) return;
+    imgEl.src = portraitUrl;
+    pilotEl.textContent = pilotName;
+    skillEl.textContent = callsign;
+    cutinEl.classList.remove('hidden');
+    cutinEl.style.animation = 'none';
+    void cutinEl.offsetWidth;
+    cutinEl.style.animation = '';
+    window.setTimeout(() => {
+      cutinEl.classList.add('hidden');
+    }, 1150);
   }
 
   private showOutcomeModal(phase: 'victory' | 'defeat'): void {
